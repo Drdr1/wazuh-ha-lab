@@ -1,0 +1,28 @@
+# Runs the whole lab on a real cluster and uploads the evidence.
+# Started by hand from the Actions tab.
+name: full-run
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the cluster
+        run: ./setup.sh
+      - name: Break it, fix it, drill it
+        run: make evidence
+      - name: Show the summary
+        if: always()
+        run: cat evidence/SUMMARY.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence
+          path: evidence/
+      - name: Container logs on failure
+        if: failure()
+        run: cd upstream/wazuh-docker/multi-node && docker compose ps && docker compose logs --tail 80
